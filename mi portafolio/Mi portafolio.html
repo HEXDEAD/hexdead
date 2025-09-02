@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portafolio de HEXDEAD — Animado</title>
+  <meta name="description" content="Portafolio oscuro con tema espacial, viaje estelar, parallax, animaciones y secciones reveladas." />
+  <style>
+    :root{
+      --bg:#000005;
+      --bg-2:#060618;
+      --card:rgba(14,16,26,0.5);
+      --glass-border: rgba(255,255,255,0.04);
+      --accent:#7dd3fc;
+      --accent-2:#a78bfa;
+      --muted:#94a3b8;
+      --text:#e6eef8;
+      --radius:18px;
+      --shadow-1: 0 10px 40px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.02);
+      --speed: 360ms;
+    }
+
+    /* Reset básico */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      background: radial-gradient(1000px 600px at 10% 10%, rgba(80,36,130,0.035), transparent 12%),
+                  radial-gradient(900px 400px at 90% 80%, rgba(20,60,120,0.035), transparent 12%),
+                  var(--bg);
+      color:var(--text); overflow:hidden; -webkit-font-smoothing:antialiased;
+    }
+
+    /* Canvas (stars + nebula) */
+    canvas#stars, canvas#nebula{ position:fixed; inset:0; width:100%; height:100%; z-index:-3; display:block }
+    canvas#nebula{ z-index:-2; filter: blur(48px) saturate(1.05) brightness(1.05) opacity:.45; pointer-events:none }
+
+    /* Warp overlay (más dramático) */
+    .warp-overlay{ position:fixed; inset:0; z-index:60; pointer-events:none; opacity:0; transition: opacity 260ms ease; mix-blend-mode:screen }
+    .warp-overlay.active{ opacity:1 }
+
+    /* Top nav (secciones en el borde) */
+    header.top-edge{
+      position:fixed; left:0; right:0; top:0; height:72px; z-index:70; display:flex; align-items:center; justify-content:center; padding:8px 18px;
+      background: linear-gradient(180deg, rgba(6,8,12,0.78), rgba(6,8,12,0.12)); backdrop-filter: blur(8px) saturate(1.05);
+      border-bottom:1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 12px 36px rgba(0,0,0,.6);
+    }
+    .brand{ position:absolute; left:16px; top:12px; display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:999px; background:var(--card); box-shadow:var(--shadow-1); }
+    .brand .dot{ width:10px; height:10px; border-radius:50%; background: radial-gradient(circle at 30% 30%, var(--accent), #0ea5e9 60%); box-shadow:0 0 12px rgba(34,211,238,.12)}
+    .brand b{ color:var(--text); letter-spacing:.3px }
+
+    nav.nav{ display:flex; gap:10px; align-items:center }
+    button.tab{ all:unset; cursor:pointer; color:var(--muted); background:var(--card); padding:10px 14px; border-radius:999px; font-weight:700; letter-spacing:.35px; box-shadow:var(--shadow-1); transition: transform var(--speed) cubic-bezier(.2,.9,.25,1), color var(--speed); }
+    button.tab:hover{ transform: translateY(-6px); color:var(--text); }
+    button.tab.active{ background: linear-gradient(90deg, rgba(125,211,252,0.06), rgba(167,139,250,0.06)); color:var(--text); box-shadow:0 20px 60px rgba(24,58,120,.25) }
+
+    /* Main viewport */
+    main{ position:fixed; inset:72px 0 0 0; padding:24px; display:grid; place-items:center; overflow:hidden }
+    .viewport{ width:100%; height:100%; max-width:1200px; margin:0 auto; padding:24px; display:grid; place-items:center; position:relative }
+
+    /* Sections - hidden by default */
+    .section{ position:absolute; inset:0; display:grid; place-items:center; padding:28px; pointer-events:none; opacity:0; transform: translateY(20px) scale(.995) blur(0px); transition: all 420ms cubic-bezier(.2,.9,.25,1); }
+    .section.visible{ pointer-events:auto; opacity:1; transform: translateY(0) scale(1); }
+
+    /* entry animations (fade + blur + slide) */
+    .animate-in{ animation: enter 560ms cubic-bezier(.2,.9,.25,1) both }
+    @keyframes enter{
+      0%{ opacity:0; transform: translateY(28px) scale(.995); filter:blur(8px) }
+      60%{ opacity:1; transform: translateY(-6px) scale(1.002); filter:blur(2px) }
+      100%{ opacity:1; transform: translateY(0) scale(1); filter:blur(0) }
+    }
+
+    /* content container */
+    .card{ width:min(980px,92vw); background: linear-gradient(180deg, rgba(10,12,22,0.6), rgba(8,10,18,0.45)); padding:22px; border-radius:14px; box-shadow:var(--shadow-1); border:1px solid var(--glass-border); backdrop-filter: blur(8px) saturate(1.05) }
+
+    h1.title{ font-size: clamp(28px, 5.2vw, 56px); margin:0 0 12px; line-height:1.02; letter-spacing:-0.6px }
+    /* glow pulsante en títulos */
+    .title .glow{ color:var(--accent); text-shadow: 0 6px 32px rgba(125,211,252,0.14); position:relative }
+    .title .glow::after{ content:''; position:absolute; left:-6px; right:-6px; top:-6px; bottom:-6px; pointer-events:none; border-radius:10px; box-shadow: 0 0 36px rgba(125,211,252,0.06); opacity:0; transition:opacity 800ms ease; }
+    .pulse{ animation: pulse 2200ms infinite alternate }
+    @keyframes pulse{ from{ filter:brightness(1); } to{ filter:brightness(1.12) drop-shadow(0 0 24px rgba(125,211,252,0.06)); } }
+
+    p.lead{ color:var(--muted); margin:0 0 8px; line-height:1.6 }
+
+    /* stagger children reveal */
+    .stagger > *{ opacity:0; transform: translateY(8px); }
+    .stagger.show > *{ animation: staggerIn 520ms forwards cubic-bezier(.2,.9,.25,1) }
+    .stagger.show > *:nth-child(1){ animation-delay: 80ms }
+    .stagger.show > *:nth-child(2){ animation-delay: 160ms }
+    .stagger.show > *:nth-child(3){ animation-delay: 240ms }
+    .stagger.show > *:nth-child(4){ animation-delay: 320ms }
+    @keyframes staggerIn{ to{ opacity:1; transform: translateY(0) } }
+
+    /* Buttons: tilt + glow */
+    .btn{ display:inline-block; padding:10px 14px; border-radius:999px; cursor:pointer; background: linear-gradient(180deg, rgba(125,211,252,0.06), rgba(167,139,250,0.04)); color:var(--text); font-weight:800; border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 40px rgba(0,0,0,.6); transition: transform 240ms cubic-bezier(.2,.9,.25,1), box-shadow 240ms }
+    .btn:hover{ transform: translateY(-6px) scale(1.02); box-shadow:0 26px 80px rgba(28,78,140,.25) }
+    .btn.tilt{ transform-style:preserve-3d }
+
+    /* Projects grid */
+    .grid{ display:grid; gap:18px }
+    .grid.cols-3{ grid-template-columns: repeat(3, 1fr) }
+    .project{ padding:16px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(2,6,23,0.12)); border:1px solid rgba(255,255,255,0.03); box-shadow: 0 8px 28px rgba(0,0,0,.6); transition: transform 320ms, box-shadow 320ms }
+    .project:hover{ transform: translateY(-10px) rotateX(2deg); box-shadow: 0 28px 70px rgba(0,0,0,.7) }
+
+    /* Contact info style */
+    .contact-info{ display:flex; flex-direction:column; gap:6px; margin-top:8px; color:var(--text) }
+    .contact-item{ background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(2,6,23,0.12)); padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); box-shadow:0 8px 24px rgba(0,0,0,.6) }
+
+    /* Responsive adjustments */
+    @media (max-width: 980px){ .grid.cols-3{ grid-template-columns: repeat(2,1fr) } .card{ width:calc(100% - 48px) } }
+    @media (max-width: 680px){ header.top-edge{ height:64px } .card{ width:calc(100% - 28px) } .grid.cols-3{ grid-template-columns: 1fr } }
+
+  </style>
+</head>
+<body>
+  <!-- Canvases -->
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <canvas id="nebula" aria-hidden="true"></canvas>
+
+  <!-- Warp overlay -->
+  <div id="warpOverlay" class="warp-overlay" aria-hidden="true"></div>
+
+  <!-- Top nav -->
+  <header class="top-edge" role="banner">
+    <div class="brand" aria-hidden="false"><span class="dot"></span><b>Mi Portafolio</b></div>
+    <nav class="nav" role="navigation" aria-label="Secciones">
+      <button class="tab active" data-target="inicio">Inicio</button>
+      <button class="tab" data-target="sobre">Sobre</button>
+      <button class="tab" data-target="proyectos">Proyectos</button>
+      <button class="tab" data-target="habilidades">Habilidades</button>
+      <button class="tab" data-target="contacto">Contacto</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="viewport" role="main">
+
+      <!-- INICIO -->
+      <section id="inicio" class="section visible" aria-labelledby="inicioTitle">
+        <div class="card animate-in" data-section="inicio">
+          <h1 id="inicioTitle" class="title">Hola, soy <span class="glow pulse">HEXDEAD</span></h1>
+          <div class="stagger" id="inicioContent">
+            <p class="lead">Bienvenidos a mi portafolio, donde podras encontrar sobre mi, proyectos, mis habilidades y donde podras contactarme.</p>
+            <div style="margin-top:12px; display:flex; gap:12px; flex-wrap:wrap">
+              <button class="btn tilt" data-target="proyectos">Ver proyectos</button>
+              <button class="btn tilt" data-target="contacto">Contactar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SOBRE -->
+      <section id="sobre" class="section" aria-labelledby="sobreTitle">
+        <div class="card" data-section="sobre">
+          <h1 id="sobreTitle" class="title">Sobre <span class="glow pulse">mí</span></h1>
+          <div class="stagger" id="sobreContent">
+            <p class="lead">Soy un desarrollador que esta aprendiendo, principalmente hago armas pixel art y en un futuro paginas web.</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px">
+              <div class="project">pixel art</div>
+              <div class="project">Stack: HTML, CSS, JS, Canvas/Three</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROYECTOS -->
+      <section id="proyectos" class="section" aria-labelledby="proyTitle">
+        <div class="card" data-section="proyectos">
+          <h1 id="proyTitle" class="title">Proyectos <span class="glow pulse">destacados</span></h1>
+          <div class="stagger" id="proyectosContent">
+            <p class="lead">Seleccionados por su calidad de interacción y cuidado visual.</p>
+            <div class="grid cols-3" style="margin-top:12px">
+              <article class="project">pixel art</article>
+              <article class="project">pixel art</article>
+              <article class="project">pixel art</article>
+              <article class="project">pixel art</article>
+              <article class="project">pixel art</article>
+              <article class="project">pixel art</article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HABILIDADES -->
+      <section id="habilidades" class="section" aria-labelledby="habTitle">
+        <div class="card" data-section="habilidades">
+          <h1 id="habTitle" class="title">Habilidades</h1>
+          <div class="stagger" id="habContent">
+            <p class="lead">Diseño, código y performance en equilibrio.</p>
+            <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-top:12px">
+              <div class="project">HTML</div>
+              <div class="project">CSS</div>
+              <div class="project">JavaScript</div>
+              <div class="project">Canvas / WebGL</div>
+              <div class="project">Pixel art</div>
+              <div class="project">Performance</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACTO -->
+      <section id="contacto" class="section" aria-labelledby="contTitle">
+        <div class="card" data-section="contacto">
+          <h1 id="contTitle" class="title">Contacto</h1>
+          <div class="stagger" id="contactoContent">
+            <p class="lead">¿Tienes un proyecto? Hablemos.</p>
+            <div class="contact-info" style="margin-top:10px">
+              <div class="contact-item"><strong>Email:</strong> HEXDEAD66@gmail.com</div>
+              <div class="contact-item"><strong>Discord:</strong> HEXDEAD#0064</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer style="position:fixed; bottom:10px; left:0; right:0; text-align:center; z-index:50; color:var(--muted)">© <span id="year"></span> • Hecho con ♥ y polvo de estrellas</footer>
+
+  <script>
+    /* -------------------- Utilidades -------------------- */
+    const $ = (s, ctx=document) => ctx.querySelector(s);
+    const $$ = (s, ctx=document) => Array.from((ctx||document).querySelectorAll(s));
+
+    const tabs = $$('.tab');
+    const sections = $$('.section');
+    const warpOverlay = $('#warpOverlay');
+
+    function showSection(id, evt){
+      const current = document.querySelector('.section.visible');
+      const target = document.getElementById(id);
+      if(!target) return;
+      const x = (evt?.clientX ?? innerWidth/2) + 'px';
+      const y = (evt?.clientY ?? 72) + 'px';
+      warpOverlay.style.backgroundImage = `radial-gradient(circle at ${x} ${y}, rgba(125,211,252,.14), transparent 12%), radial-gradient(circle at ${x} ${y}, rgba(167,139,250,.12), transparent 28%)`;
+      warpOverlay.classList.add('active');
+      setTimeout(()=> warpOverlay.classList.remove('active'), 380);
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.target === id));
+      if(current && current !== target){
+        current.classList.remove('visible');
+        const st = current.querySelector('.stagger'); if(st) st.classList.remove('show');
+      }
+      target.classList.add('visible');
+      const card = target.querySelector('.card');
+      if(card){
+        card.classList.remove('animate-in');
+        void card.offsetWidth;
+        card.classList.add('animate-in');
+      }
+      const stagger = target.querySelector('.stagger');
+      if(stagger){
+        stagger.classList.remove('show');
+        setTimeout(()=> stagger.classList.add('show'), 80);
+      }
+      const glow = target.querySelector('.glow');
+      if(glow){
+        glow.classList.remove('pulse');
+        void glow.offsetWidth;
+        glow.classList.add('pulse');
+      }
+    }
+
+    tabs.forEach(t => t.addEventListener('click', (e)=> showSection(t.dataset.target, e)));
+    $$('.btn[data-target]').forEach(b => b.addEventListener('click', (e)=> showSection(b.dataset.target, e)));
+    tabs.forEach(t =>{ t.tabIndex = 0; t.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showSection(t.dataset.target); } }); });
+
+    /* -------------------- Starfield mejorado -------------------- */
+    const starCanvas = document.getElementById('stars');
+    const nebulaCanvas = document.getElementById('nebula');
+    const sctx = starCanvas.getContext('2d');
+    const nctx = nebulaCanvas.getContext('2d');
+
+    let DPR = Math.max(1, window.devicePixelRatio || 1);
+    let W = 0, H = 0;
+    let stars = [];
+    const STAR_COUNT = 1400; // más estrellas
+
+    function makeStar(){
+      return {
+        x: (Math.random()-0.5) * W,
+        y: (Math.random()-0.5) * H,
+        z: Math.random() * W,
+        r: Math.random()*1.0 + 0.2, // más pequeñas
+        flicker: Math.random()*3 + 0.5,
+        speed: 0.8 + Math.random()*2
+      };
+    }
+
+    function resetStars(){ stars = Array.from({length:STAR_COUNT}, ()=> makeStar()); }
+
+    function resize(){
+      DPR = Math.max(1, window.devicePixelRatio || 1);
+      W = Math.round(window.innerWidth * DPR);
+      H = Math.round(window.innerHeight * DPR);
+      [starCanvas, nebulaCanvas].forEach(c => { c.width = W; c.height = H; c.style.width = window.innerWidth + 'px'; c.style.height = window.innerHeight + 'px'; });
+      sctx.setTransform(DPR,0,0,DPR,0,0);
+      nctx.setTransform(DPR,0,0,DPR,0,0);
+      drawNebula(); resetStars();
+    }
+
+    function drawNebula(){
+      nctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+      const blobs = 6;
+      for(let i=0;i<blobs;i++){
+        const gx = Math.random()*window.innerWidth;
+        const gy = Math.random()*window.innerHeight;
+        const gr = 300 + Math.random()*700;
+        const grad = nctx.createRadialGradient(gx, gy, gr*0.05, gx, gy, gr);
+        const r = 60 + Math.random()*80; const g = 40 + Math.random()*80; const b = 120 + Math.random()*100;
+        grad.addColorStop(0, `rgba(${r},${g},${b},${0.06 + Math.random()*0.06})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        nctx.fillStyle = grad; nctx.beginPath(); nctx.arc(gx, gy, gr, 0, Math.PI*2); nctx.fill();
+      }
+    }
+
+    let last = performance.now();
+    function render(now){
+      const dt = Math.min(40, now - last); last = now;
+      sctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+
+      for(let i=0;i<stars.length;i++){
+        const s = stars[i];
+        s.z -= (2.2 + s.speed*2) * (dt/16.67);
+        if(s.z <= 2){ stars[i] = makeStar(); continue; }
+        const k = 128.0 / s.z;
+        const px = s.x * k + window.innerWidth/2;
+        const py = s.y * k + window.innerHeight/2;
+        if(px < -40 || px > window.innerWidth + 40 || py < -40 || py > window.innerHeight + 40) continue;
+        const apparent = (1 - s.z / W);
+        const size = Math.max(0.3, apparent * (s.r*2.0));
+        const flick = 0.5 + Math.sin(now/ (100 + s.flicker*50) + i) * 0.5; // parpadeo más natural
+        const alpha = Math.min(1, Math.max(0.12, 0.3 + apparent*0.7) * flick);
+        sctx.beginPath(); sctx.fillStyle = `rgba(255,255,255,${alpha})`; sctx.arc(px, py, size, 0, Math.PI*2); sctx.fill();
+        const tail = Math.min(40, apparent * 90);
+        sctx.beginPath(); sctx.moveTo(px, py); sctx.lineTo(px - (s.x/W)*tail, py - (s.y/W)*tail);
+        sctx.strokeStyle = `rgba(255,255,255,${Math.min(0.12, alpha*0.12)})`;
+        sctx.lineWidth = Math.max(0.5, size*0.5);
+        sctx.stroke();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    const viewport = document.querySelector('.viewport');
+    window.addEventListener('mousemove', (e)=>{
+      const dx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const dy = (e.clientY / window.innerHeight - 0.5) * 2;
+      viewport.style.transform = `perspective(1200px) rotateX(${dy*3}deg) rotateY(${dx*4}deg)`;
+    }, {passive:true});
+
+    function initButtonTilts(){
+      document.querySelectorAll('.btn.tilt').forEach(btn => {
+        btn.addEventListener('mousemove', (e)=>{
+          const r = btn.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          btn.style.transform = `perspective(600px) rotateX(${ -py*8 }deg) rotateY(${ px*10 }deg) translateZ(6px)`;
+        });
+        btn.addEventListener('mouseleave', ()=>{ btn.style.transform = ''; });
+      });
+    }
+
+    function initProjectTilts(){
+      document.querySelectorAll('.project').forEach(card => {
+        card.addEventListener('mousemove', (e)=>{
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `translateZ(0) rotateY(${px*6}deg) rotateX(${ -py*4 }deg) translateY(-6px)`;
+        });
+        ['mouseleave','blur'].forEach(ev => card.addEventListener(ev, ()=>{ card.style.transform = ''; }));
+      });
+    }
+
+    window.addEventListener('resize', resize, {passive:true});
+    window.addEventListener('load', ()=>{
+      resize(); resetStars(); drawNebula(); initButtonTilts(); initProjectTilts(); last = performance.now(); requestAnimationFrame(render);
+      document.getElementById('year').textContent = new Date().getFullYear();
+      document.querySelectorAll('.section').forEach(s => s.querySelectorAll('.stagger').forEach(st => st.classList.remove('show')));
+      const firstSt = document.querySelector('.section.visible .stagger'); if(firstSt) setTimeout(()=> firstSt.classList.add('show'), 120);
+    });
+
+    document.querySelectorAll('.tab').forEach(t => { t.tabIndex = 0; t.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showSection(t.dataset.target); } }); });
+
+  </script>
+</body>
+</html>
